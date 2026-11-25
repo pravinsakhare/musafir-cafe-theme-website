@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,15 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+## Application architecture
+
+- Keep the public café pages in TanStack file routes and reusable presentation in `src/components/cafe`; this keeps navigation type-safe and avoids duplicated page shells.
+- Keep illustrative café configuration and editorial data separate from UI; content changes should not alter submission logic.
+- Share Zod submission validation between forms and server functions; all public writes must be validated on both boundaries.
+- Use insert-only anonymous database access for enquiries and pending stories; visitors must never be able to read private emails or other submissions.
+- Ship café photos in `public/images` for standalone deployments; the site's visual experience must not require a hosting-specific asset proxy.
+
+- Select the standalone Node build through `NITRO_PRESET=node-server` outside the sandbox; keep hosted build defaults unchanged so both deployment targets remain supported.

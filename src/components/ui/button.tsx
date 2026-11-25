@@ -17,8 +17,10 @@ const buttonVariants = cva(
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         cafe: "rounded-sm bg-primary px-6 text-xs text-primary-foreground hover:bg-primary/90",
-        heroLight: "rounded-sm bg-hero-foreground px-6 text-xs text-primary hover:bg-hero-foreground/90",
-        heroOutline: "rounded-sm border border-hero-foreground/70 px-6 text-xs text-hero-foreground hover:bg-hero-foreground/10",
+        heroLight:
+          "rounded-sm bg-hero-foreground px-6 text-xs text-primary hover:bg-hero-foreground/90",
+        heroOutline:
+          "rounded-sm border border-hero-foreground/70 px-6 text-xs text-hero-foreground hover:bg-hero-foreground/10",
         chip: "rounded-full border border-border bg-background px-4 text-xs text-muted-foreground hover:text-primary data-[active=true]:bg-primary data-[active=true]:text-primary-foreground",
         lightbox: "bg-hero-foreground/10 text-hero-foreground hover:bg-hero-foreground/20",
       },
