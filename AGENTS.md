@@ -40,3 +40,6 @@ use the editor.
 - Ship café photos in `public/images` for standalone deployments; the site's visual experience must not require a hosting-specific asset proxy.
 
 - Select the standalone Node build through `NITRO_PRESET=node-server` outside the sandbox; keep hosted build defaults unchanged so both deployment targets remain supported.
+- Keep admin pages under the client-only authenticated layout and authorize every inbox function through database roles; route protection alone does not secure private data.
+- Expose approved stories through a narrow public view with no emails; public journal reads must never query private submissions.
+- Assign the initial admin role only through an Auth lifecycle trigger checking a verified email; account metadata and client storage never grant privileges.

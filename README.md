@@ -34,7 +34,13 @@ public/images/                 Original generated café photography
  drizzle/migrations/            Database schema and access rules
 ```
 
-Editorial content is intentionally static and portable. All displayed traveller entries are fictional. New submitted stories are stored as pending and are not automatically published. There is no admin moderation interface or email delivery integration in this version.
+Editorial content is intentionally static and portable. The sample traveller entries are fictional. Submitted stories stay pending until an administrator approves them. Approved story names, titles and text appear in the journal; emails stay private. Email delivery is not included.
+
+## Administrator access
+
+Open `/auth` (or **Admin sign in** in the footer) and use Google or Lovable sign-in. The verified account `sakharepravin.dev@gmail.com` automatically receives the initial administrator role. `/admin` provides a private inbox, search, type/status filters, story approval/rejection, and enquiry read status. Signing in with another email does not grant administrator access. Do not share your account credentials.
+
+Database roles authorize each server action as well as database row access. Only administrators can read submissions or change review status. Visitors can only submit pending messages. A public view exposes approved story content without emails. Apply both SQL migrations for an external compatible backend. Change the verified-email bootstrap in your own deployment before handing ownership to a different administrator. Managed Google/Lovable OAuth requires Lovable's hosting broker; for independent hosting, replace the two isolated social sign-in calls with your own backend's configured OAuth flow and redirects. Do not expect the managed broker to work on an unrelated standalone host.
 
 ## Submission persistence
 

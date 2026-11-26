@@ -1,4 +1,7 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { sessionOptions } from "@/features/admin/session";
+import { supabase } from "@/integrations/supabase/client";
 import { Menu, Mountain, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -63,6 +66,15 @@ export function SiteHeader() {
   );
 }
 export function SiteFooter() {
+  const { data: user } = useQuery(sessionOptions);
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  async function signOut() {
+    await client.cancelQueries();
+    client.clear();
+    await supabase.auth.signOut();
+    await navigate({ to: '/auth', replace: true });
+  }
   return (
     <footer className="site-footer">
       <div className="container-cafe">
@@ -101,7 +113,10 @@ export function SiteFooter() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 Musafir Pahadi Café. A fictional café concept.</span>
-          <span>Made for travellers, with love.</span>
+          <div className="flex items-center gap-4">
+            <Link to={user ? '/admin' : '/auth'}>{user ? 'Admin inbox' : 'Admin sign in'}</Link>
+            {user && <Button variant="ghost" size="sm" onClick={signOut}>Sign out</Button>}
+          </div>
         </div>
       </div>
     </footer>
