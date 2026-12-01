@@ -82,15 +82,20 @@ bun run start
 
 The generated photographs are included in `public/images` and served directly, so deployments do not depend on any hosting-specific asset proxy. Fonts are requested from Google Fonts with Georgia/sans-serif fallbacks; they can be self-hosted if offline rendering is required. Page routing and server functions use standard TanStack APIs and same-origin HTTP requests, not hosting-only functions.
 
-For future Docker/Kubernetes work:
+## Docker
 
-1. Build with the Node preset in a separate builder stage.
-2. Copy `.output` into a minimal Node 22+ runtime image; run `node .output/server/index.mjs`.
-3. Supply public browser configuration at build time and server configuration at runtime using your own secret management.
-4. Serve the app behind HTTPS; configure ingress and a readiness check against `/`.
-5. Keep the database outside the ephemeral application container and apply schema migrations as a controlled deployment task.
+The `Dockerfile` uses a two-stage build: the first stage installs dependencies and runs `build:selfhost`; the second copies only `.output` into a small `node:22-alpine` image that runs as the non-root `node` user on port 3000.
 
-Docker and Kubernetes manifests are not included yet; they are the next step of the DevOps roadmap.
+```sh
+cp .env.example .env   # fill in your Supabase values
+docker compose up --build -d
+curl http://localhost:3000/api/health
+```
+
+- `VITE_SUPABASE_*` values are **build arguments** (baked into the browser bundle); `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are **runtime environment variables**. Both are publishable keys, not secrets.
+- `GET /api/health` returns `{"status":"ok","version":...}` and backs the container `HEALTHCHECK`. It does not call Supabase, so a backend outage does not restart healthy containers. Set `APP_VERSION` at build time to report the deployed version.
+- For admin sign-in from the container, add `http://localhost:3000/auth` to the Supabase redirect URLs.
+- Keep the database outside the container and apply schema migrations as a separate, controlled step.
 
 ## Content and images
 
