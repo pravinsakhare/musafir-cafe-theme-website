@@ -44,9 +44,9 @@
   --hero-foreground: oklch(0.985 0.017 85);
   --earth: oklch(0.57 0.075 70);
   --destructive: oklch(0.53 0.18 25);
-  --google-background: #FFFFFF;
+  --google-background: #ffffff;
   --google-border: #747775;
-  --google-foreground: #1F1F1F;
+  --google-foreground: #1f1f1f;
   --hero-shade: linear-gradient(
     90deg,
     oklch(0.15 0.025 150 / 0.65),
@@ -67,7 +67,10 @@
   gap: 10px;
   padding-inline: 12px;
 }
-.google-signin svg { width: 18px; height: 18px; }
+.google-signin svg {
+  width: 18px;
+  height: 18px;
+}
 body {
   margin: 0;
   background: var(--background);

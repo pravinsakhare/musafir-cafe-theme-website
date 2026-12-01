@@ -4,7 +4,10 @@ import { SubmissionForm } from "@/components/cafe/SubmissionForm";
 import { stories, images, pageHead } from "@/features/cafe/content";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getPublishedStories } from "@/features/cafe/stories.functions";
-const publishedOptions = queryOptions({ queryKey: ['published-stories'], queryFn: () => getPublishedStories() });
+const publishedOptions = queryOptions({
+  queryKey: ["published-stories"],
+  queryFn: () => getPublishedStories(),
+});
 export const Route = createFileRoute("/journal")({
   loader: ({ context }) => context.queryClient.ensureQueryData(publishedOptions),
   head: () =>
@@ -37,7 +40,19 @@ function Journal() {
           <p className="prose-copy text-center">
             Stories above are fictional entries from our café concept.
           </p>
-          {published.length > 0 && <div className="item-grid mt-12">{published.map(story => <article className="story" key={story.id}><Eyebrow>{story.title}</Eyebrow><blockquote className="whitespace-pre-wrap break-words">“{story.message}”</blockquote><div className="story-author">{story.name}</div></article>)}</div>}
+          {published.length > 0 && (
+            <div className="item-grid mt-12">
+              {published.map((story) => (
+                <article className="story" key={story.id}>
+                  <Eyebrow>{story.title}</Eyebrow>
+                  <blockquote className="whitespace-pre-wrap break-words">
+                    “{story.message}”
+                  </blockquote>
+                  <div className="story-author">{story.name}</div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
       <section className="section soft-section">
