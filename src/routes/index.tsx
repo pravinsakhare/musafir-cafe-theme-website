@@ -15,22 +15,34 @@ function Home() {
   return (
     <PageShell>
       <section className="hero">
-        <img
-          src={images.terrace}
-          alt="Wooden café terrace overlooking the Himalayan mountains at sunrise"
-          fetchPriority="high"
-        />
+        <div className="hero-media">
+          <img
+            src={images.terrace}
+            alt="Wooden café terrace overlooking the Himalayan mountains at sunrise"
+            fetchPriority="high"
+          />
+        </div>
+        <div className="hero-grain" aria-hidden="true" />
+        <span className="hero-rail" aria-hidden="true">
+          Naggar · Kullu Valley · Himachal
+        </span>
         <div className="container-cafe hero-content">
           <p className="eyebrow">
             <span className="eyebrow-line" />
             Somewhere in the Himalayas
           </p>
           <h1>
-            <span className="hero-brand">Musafir Café</span>
-            <br />
-            <em>A little closer</em>
-            <br />
-            to the mountains.
+            <span className="hero-line">
+              <span className="hero-brand">Musafir Café</span>
+            </span>
+            <span className="hero-line">
+              <span>
+                <em>A little closer</em>
+              </span>
+            </span>
+            <span className="hero-line">
+              <span>to the mountains.</span>
+            </span>
           </h1>
           <p className="hero-copy">
             Good coffee. Unhurried conversations. A place to pause,
@@ -47,12 +59,23 @@ function Home() {
             </Button>
           </div>
         </div>
+        <div className="container-cafe hero-aside">
+          <div className="hero-card">
+            <span className="hero-card-head">
+              <i className="hero-card-dot" />
+              Now at the café
+            </span>
+            <p>11°C, clear skies over the valley.</p>
+            <p>Window seats free · bonfire at 7:00.</p>
+          </div>
+        </div>
         <div className="container-cafe hero-bottom">
           <span className="hero-location">
             <MapPin size={14} /> Naggar, Himachal Pradesh, India
           </span>
           <a href="#welcome" className="scroll-note">
-            Slow down. Scroll a little. <ArrowDown size={17} />
+            Slow down. Scroll a little. <span className="scroll-line" />
+            <ArrowDown size={17} />
           </a>
         </div>
       </section>
