@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { PageShell, PageHeading } from "@/components/cafe/SiteLayout";
 import { pageHead } from "@/features/cafe/content";
 import { sessionOptions } from "@/features/admin/session";
-import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/auth")({
   head: () =>
@@ -25,22 +24,18 @@ function Auth() {
       navigate({ to: "/admin" });
     }
   }, [user, navigate]);
-  async function signIn(provider: "google" | "lovable") {
+  async function signIn() {
     setBusy(true);
     setError("");
     sessionStorage.setItem("cafe-admin-return", "true");
-    try {
-      const result = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: `${window.location.origin}/auth`,
-      });
-      if (result.error) throw result.error;
-      if (!result.redirected) {
-        await client.invalidateQueries({ queryKey: ["auth-user"] });
-        await navigate({ to: "/admin" });
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign in could not be completed.");
-    } finally {
+    // Redirects the browser to Google; Supabase returns the session to /auth afterwards.
+    const { error: signInError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth` },
+    });
+    if (signInError) {
+      sessionStorage.removeItem("cafe-admin-return");
+      setError(signInError.message || "Sign in could not be completed.");
       setBusy(false);
     }
   }
@@ -77,7 +72,7 @@ function Auth() {
                 className="w-full google-signin"
                 variant="outline"
                 disabled={busy}
-                onClick={() => signIn("google")}
+                onClick={signIn}
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24">
                   <path
@@ -98,14 +93,6 @@ function Auth() {
                   />
                 </svg>
                 Sign in with Google
-              </Button>
-              <Button
-                className="w-full"
-                variant="outline"
-                disabled={busy}
-                onClick={() => signIn("lovable")}
-              >
-                Sign in with Lovable
               </Button>
               <p className="text-sm text-muted-foreground">
                 Only authorized administrators can open the inbox.
