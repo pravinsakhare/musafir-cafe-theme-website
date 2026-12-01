@@ -33,11 +33,11 @@ export const menuCategories = [
   "Coffee",
   "Tea & Beverages",
   "From the Kitchen",
-  "Pahadi Favourites",
+  "Musafir Favourites",
 ] as const;
 export const menuItems = [
   {
-    name: "Pahadi Cappuccino",
+    name: "Musafir Cappuccino",
     category: "Coffee",
     price: 180,
     description: "A comforting double shot, velvety milk, and a little mountain magic.",
@@ -62,7 +62,7 @@ export const menuItems = [
     description: "Slow-steeped coffee over ice, naturally sweet and wonderfully smooth.",
   },
   {
-    name: "Pahadi Masala Chai",
+    name: "Musafir Masala Chai",
     category: "Tea & Beverages",
     price: 90,
     description: "Our warming blend of ginger, cardamom, and mountain comfort.",
@@ -106,20 +106,20 @@ export const menuItems = [
   },
   {
     name: "Himachali Siddu",
-    category: "Pahadi Favourites",
+    category: "Musafir Favourites",
     price: 220,
     description: "Traditional steamed wheat buns with walnut filling, ghee, and chutney.",
     tag: "A taste of Himachal",
   },
   {
     name: "Rajma Chawal",
-    category: "Pahadi Favourites",
+    category: "Musafir Favourites",
     price: 260,
     description: "Slow-cooked kidney beans, fragrant rice, and a spoonful of home.",
   },
   {
-    name: "Pahadi Thali",
-    category: "Pahadi Favourites",
+    name: "Musafir Thali",
+    category: "Musafir Favourites",
     price: 380,
     description: "A seasonal selection of regional vegetables, dal, rice, and fresh roti.",
     tag: "A taste of Himachal",
