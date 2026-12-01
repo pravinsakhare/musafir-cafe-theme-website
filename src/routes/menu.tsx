@@ -8,7 +8,7 @@ export const Route = createFileRoute("/menu")({
   head: () =>
     pageHead(
       "The menu",
-      "Browse freshly brewed coffee, warm chai, café classics, and traditional Himachali specialties at Musafir Pahadi Café.",
+      "Browse freshly brewed coffee, warm chai, café classics, and traditional Himachali specialties at Musafir Café.",
     ),
   component: Menu,
 });

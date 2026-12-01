@@ -1,4 +1,4 @@
-# Musafir Pahadi Café
+# Musafir Café
 
 - [x] Establish the mountain café design and photography.
 - [x] Build all eight pages and individual blog articles.

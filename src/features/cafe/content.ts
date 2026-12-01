@@ -231,7 +231,7 @@ export const galleryItems = [
   { image: images.bonfire, category: "Experiences", title: "Evenings that become stories" },
 ];
 export function pageHead(title: string, description: string) {
-  const fullTitle = `${title} | Musafir Pahadi Café`;
+  const fullTitle = `${title} | Musafir Café`;
   return {
     meta: [
       { title: fullTitle },

@@ -16,7 +16,7 @@ export function SiteHeader() {
           <Mountain className="brand-icon" aria-hidden="true" />
           <span>
             <span className="brand-name block">Musafir</span>
-            <span className="brand-sub block">Pahadi Café</span>
+            <span className="brand-sub block">Café</span>
           </span>
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
@@ -84,7 +84,7 @@ export function SiteFooter() {
               <Mountain className="brand-icon" aria-hidden="true" />
               <span>
                 <span className="brand-name block">Musafir</span>
-                <span className="brand-sub block">Pahadi Café</span>
+                <span className="brand-sub block">Café</span>
               </span>
             </Link>
             <p>
@@ -112,7 +112,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 Musafir Pahadi Café. A fictional café concept.</span>
+          <span>© 2026 Musafir Café. A fictional café concept.</span>
           <div className="flex items-center gap-4">
             <Link to={user ? '/admin' : '/auth'}>{user ? 'Admin inbox' : 'Admin sign in'}</Link>
             {user && <Button variant="ghost" size="sm" onClick={signOut}>Sign out</Button>}

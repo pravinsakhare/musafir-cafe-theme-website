@@ -10,7 +10,7 @@ import { pageHead } from '@/features/cafe/content';
 import { getAdminInbox, reviewSubmission } from '@/features/admin/admin.functions';
 const inboxOptions = queryOptions({ queryKey: ['admin-inbox'], queryFn: () => getAdminInbox(), retry: false });
 export const Route = createFileRoute('/_authenticated/admin')({
-  head: () => ({ ...pageHead('Admin inbox', 'Private enquiry inbox and traveller story moderation for Musafir Pahadi Café.'), meta: [...pageHead('Admin inbox', 'Private enquiry inbox and traveller story moderation for Musafir Pahadi Café.').meta, { name: 'robots', content: 'noindex, nofollow' }] }),
+  head: () => ({ ...pageHead('Admin inbox', 'Private enquiry inbox and traveller story moderation for Musafir Café.'), meta: [...pageHead('Admin inbox', 'Private enquiry inbox and traveller story moderation for Musafir Café.').meta, { name: 'robots', content: 'noindex, nofollow' }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(inboxOptions),
   component: Admin,
 });

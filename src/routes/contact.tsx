@@ -8,7 +8,7 @@ export const Route = createFileRoute("/contact")({
   head: () =>
     pageHead(
       "Plan your visit",
-      "Find our fictional café in Naggar, Himachal Pradesh, view opening hours, or send an enquiry to Musafir Pahadi Café.",
+      "Find our fictional café in Naggar, Himachal Pradesh, view opening hours, or send an enquiry to Musafir Café.",
     ),
   component: Contact,
 });

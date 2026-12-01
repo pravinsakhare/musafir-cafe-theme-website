@@ -1,4 +1,4 @@
-# Musafir Pahadi Café
+# Musafir Café
 
 A fictional Himalayan café and DevOps portfolio project. Built with React 19, TypeScript, TanStack Start, and Tailwind CSS v4. The site includes eight public pages, individual blog articles, category-filtered menus, a gallery viewer, and validated enquiry and traveller-story forms.
 

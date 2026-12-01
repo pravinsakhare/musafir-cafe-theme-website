@@ -82,13 +82,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Musafir Pahadi Café" },
+      { title: "Musafir Café" },
       {
         name: "description",
         content: "A Himalayan café for coffee, conversations, and wandering souls.",
       },
-      { name: "author", content: "Musafir Pahadi Café" },
-      { property: "og:title", content: "Musafir Pahadi Café" },
+      { name: "author", content: "Musafir Café" },
+      { property: "og:title", content: "Musafir Café" },
       {
         property: "og:description",
         content: "A Himalayan café for coffee, conversations, and wandering souls.",

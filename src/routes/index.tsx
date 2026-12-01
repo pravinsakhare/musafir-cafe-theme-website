@@ -7,7 +7,7 @@ export const Route = createFileRoute("/")({
   head: () =>
     pageHead(
       "A little closer to the mountains",
-      "Slow down at Musafir Pahadi Café in Himachal Pradesh. Mountain views, soulful coffee, local flavours, and stories worth sharing.",
+      "Slow down at Musafir Café in Himachal Pradesh. Mountain views, soulful coffee, local flavours, and stories worth sharing.",
     ),
   component: Home,
 });
@@ -26,7 +26,7 @@ function Home() {
             Somewhere in the Himalayas
           </p>
           <h1>
-            <span className="hero-brand">Musafir Pahadi Café</span>
+            <span className="hero-brand">Musafir Café</span>
             <br />
             <em>A little closer</em>
             <br />

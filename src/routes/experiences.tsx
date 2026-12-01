@@ -6,7 +6,7 @@ export const Route = createFileRoute("/experiences")({
   head: () =>
     pageHead(
       "Mountain experiences",
-      "Discover mountain-view mornings, reading corners, bonfire evenings, and traveller meetups at Musafir Pahadi Café.",
+      "Discover mountain-view mornings, reading corners, bonfire evenings, and traveller meetups at Musafir Café.",
     ),
   component: Experiences,
 });

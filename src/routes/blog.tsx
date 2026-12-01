@@ -7,7 +7,7 @@ export const Route = createFileRoute("/blog")({
   head: () =>
     pageHead(
       "Notes from the mountains",
-      "Explore Himachal travel guides, café culture, and stories of mountain life from Musafir Pahadi Café.",
+      "Explore Himachal travel guides, café culture, and stories of mountain life from Musafir Café.",
     ),
   component: Blog,
 });

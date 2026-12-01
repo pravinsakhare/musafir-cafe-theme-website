@@ -1,9 +1,9 @@
 export const cafe = {
-  name: "Musafir Pahadi Café",
+  name: "Musafir Café",
   location: "Naggar, Himachal Pradesh",
   address: "A quiet corner of Naggar, Kullu Valley, Himachal Pradesh, India",
   hours: "Every day · 9:00 AM – 9:00 PM",
-  email: "hello@musafirpahadi.example",
+  email: "hello@musafircafe.example",
   fictional: true,
 };
 export const navigation = [
