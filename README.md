@@ -13,6 +13,8 @@ bun run dev
 
 With npm, use `npm install` and `npm run dev`. Open the address printed by Vite.
 
+Pages, menus, articles and the gallery work without a backend. To enable forms and the admin inbox, set up Supabase first (see below) and copy `.env.example` to `.env`.
+
 ```sh
 bun run test
 ```
@@ -31,22 +33,30 @@ src/integrations/supabase/      Generated backend connection adapters
 src/styles.css                 Semantic colour tokens and responsive design
 src/test/                      Routing and validation tests
 public/images/                 Original generated café photography
- drizzle/migrations/            Database schema and access rules
+drizzle/migrations/            Database schema and access rules
 ```
 
 Editorial content is intentionally static and portable. The sample traveller entries are fictional. Submitted stories stay pending until an administrator approves them. Approved story names, titles and text appear in the journal; emails stay private. Email delivery is not included.
 
+## Backend setup (Supabase)
+
+1. Create a Supabase project.
+2. In the SQL Editor, run `drizzle/migrations/0000_create_cafe_submissions.sql`, then `0001_add_cafe_admin_moderation.sql`, in that order.
+3. Copy `.env.example` to `.env` and fill in the project URL, publishable (anon) key and project ID from **Project Settings → API**.
+4. For admin sign-in, enable the **Google** provider under **Authentication → Sign In / Providers**, using an OAuth client from Google Cloud Console whose authorised redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
+5. Under **Authentication → URL Configuration**, add each address the app runs on to **Redirect URLs**, for example `http://localhost:8080/auth` (use whatever port Vite prints) and later your production domain.
+
 ## Administrator access
 
-Open `/auth` (or **Admin sign in** in the footer) and use Google or Lovable sign-in. The verified account `sakharepravin.dev@gmail.com` automatically receives the initial administrator role. `/admin` provides a private inbox, search, type/status filters, story approval/rejection, and enquiry read status. Signing in with another email does not grant administrator access. Do not share your account credentials.
+Open `/auth` (or **Admin sign in** in the footer) and sign in with Google. The verified account `sakharepravin.dev@gmail.com` automatically receives the initial administrator role. `/admin` provides a private inbox, search, type/status filters, story approval/rejection, and enquiry read status. Signing in with another email does not grant administrator access. Do not share your account credentials.
 
-Database roles authorize each server action as well as database row access. Only administrators can read submissions or change review status. Visitors can only submit pending messages. A public view exposes approved story content without emails. Apply both SQL migrations for an external compatible backend. Change the verified-email bootstrap in your own deployment before handing ownership to a different administrator. Managed Google/Lovable OAuth requires Lovable's hosting broker; for independent hosting, replace the two isolated social sign-in calls with your own backend's configured OAuth flow and redirects. Do not expect the managed broker to work on an unrelated standalone host.
+Database roles authorize each server action as well as database row access. Only administrators can read submissions or change review status. Visitors can only submit pending messages. A public view exposes approved story content without emails. Apply both SQL migrations for an external compatible backend. Change the verified-email bootstrap in your own deployment before handing ownership to a different administrator. Sign-in uses Supabase's own Google OAuth provider, so it works on any host whose URL is listed in the Supabase redirect settings.
 
 ## Submission persistence
 
-The preview uses Lovable Cloud. The application writes using a public insert-only PostgREST connection, never a privileged server key. Visitors cannot list, edit, or delete stored messages. The schema imposes length and type constraints; a trigger limits repeated submissions from the same email to one per minute. The form additionally includes a honeypot, field validation, pending state, and readable success/error feedback. Shared Zod validation runs again on the server. For a production public launch, add stronger abuse protection and a retention policy appropriate to your deployment.
+The backend is a Supabase project. The application writes using a public insert-only PostgREST connection, never a privileged server key. Visitors cannot list, edit, or delete stored messages. The schema imposes length and type constraints; a trigger limits repeated submissions from the same email to one per minute. The form additionally includes a honeypot, field validation, pending state, and readable success/error feedback. Shared Zod validation runs again on the server. For a production public launch, add stronger abuse protection and a retention policy appropriate to your deployment.
 
-Connection values stay in environment configuration, not source. To run against your own compatible backend outside Lovable, provide:
+Connection values stay in environment configuration, not source. Provide these (see `.env.example`):
 
 | Variable                        | Scope          | Purpose                               |
 | ------------------------------- | -------------- | ------------------------------------- |
@@ -61,16 +71,16 @@ Without backend configuration, pages, menus, articles and gallery still work; su
 
 ## Portable server deployment
 
-Run the standalone build **outside the Lovable sandbox**:
+Build and run the standalone Node server:
 
 ```sh
 bun run build:selfhost
 bun run start
 ```
 
-`build:selfhost` selects Nitro’s `node-server` preset using `NITRO_PRESET`. The hosting sandbox intentionally pins its own output target; it is not a place to validate the standalone Node artifact. The Node deployment should produce `.output/server/index.mjs` plus `.output/public`; preserve the entire `.output` directory. Configure runtime host/port through Nitro’s `HOST`/`PORT` environment variables as appropriate. Do not ship a development Vite server.
+`build:selfhost` selects Nitro’s `node-server` preset using `NITRO_PRESET`. The Node deployment should produce `.output/server/index.mjs` plus `.output/public`; preserve the entire `.output` directory. Configure runtime host/port through Nitro’s `HOST`/`PORT` environment variables as appropriate. Do not ship a development Vite server.
 
-The generated photographs are included in `public/images` and served directly, so neither previews nor container deployments depend on Lovable’s asset proxy. Fonts are requested from Google Fonts with Georgia/sans-serif fallbacks; they can be self-hosted if offline rendering is required. Page routing and server functions use standard TanStack APIs and same-origin HTTP requests, not hosting-only functions.
+The generated photographs are included in `public/images` and served directly, so deployments do not depend on any hosting-specific asset proxy. Fonts are requested from Google Fonts with Georgia/sans-serif fallbacks; they can be self-hosted if offline rendering is required. Page routing and server functions use standard TanStack APIs and same-origin HTTP requests, not hosting-only functions.
 
 For future Docker/Kubernetes work:
 
@@ -80,7 +90,7 @@ For future Docker/Kubernetes work:
 4. Serve the app behind HTTPS; configure ingress and a readiness check against `/`.
 5. Keep the database outside the ephemeral application container and apply schema migrations as a controlled deployment task.
 
-Docker and Kubernetes manifests are not included, and a standalone container build has not been executed here. The current verified target is the running preview.
+Docker and Kubernetes manifests are not included yet; they are the next step of the DevOps roadmap.
 
 ## Content and images
 
