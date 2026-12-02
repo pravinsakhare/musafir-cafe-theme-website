@@ -1,0 +1,16 @@
+# Service: one stable name and IP in front of the pods. Pods come and go;
+# the Service sends traffic only to pods whose readiness check passes.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "musafir-cafe.fullname" . }}
+  labels:
+    {{- include "musafir-cafe.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "musafir-cafe.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http

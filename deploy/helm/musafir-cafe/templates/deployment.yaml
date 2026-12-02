@@ -1,0 +1,64 @@
+# Deployment: keeps `replicaCount` copies of the app running and replaces them
+# one by one (rolling update) when the image tag changes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "musafir-cafe.fullname" . }}
+  labels:
+    {{- include "musafir-cafe.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "musafir-cafe.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0   # never drop below the wanted number of ready pods
+      maxSurge: 1         # start one new pod before removing an old one
+  template:
+    metadata:
+      labels:
+        {{- include "musafir-cafe.labels" . | nindent 8 }}
+    spec:
+      # Run as the unprivileged "node" user (uid 1000) from the image, never root.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: web
+          image: "{{ .Values.image.repository }}:{{ required "Set image.tag, e.g. --set image.tag=<git-sha>-<build>" .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPort }}
+          # Every key in the Secret (SUPABASE_URL, ...) becomes an env variable.
+          envFrom:
+            - secretRef:
+                name: {{ .Values.envSecretName }}
+          env:
+            - name: PORT
+              value: {{ .Values.containerPort | quote }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.path }}
+              port: http
+            {{- toYaml .Values.probes.readiness | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.path }}
+              port: http
+            {{- toYaml .Values.probes.liveness | nindent 12 }}
+          # On shutdown, wait before Node gets SIGTERM so the Service stops
+          # routing to this pod first; otherwise a few in-flight requests fail.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ .Values.shutdownDelaySeconds }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
