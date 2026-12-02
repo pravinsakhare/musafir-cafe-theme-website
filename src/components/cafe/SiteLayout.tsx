@@ -73,7 +73,7 @@ export function SiteFooter() {
     await client.cancelQueries();
     client.clear();
     await supabase.auth.signOut();
-    await navigate({ to: '/auth', replace: true });
+    await navigate({ to: "/auth", replace: true });
   }
   return (
     <footer className="site-footer">
@@ -114,8 +114,12 @@ export function SiteFooter() {
         <div className="footer-bottom">
           <span>© 2026 Musafir Café. A fictional café concept.</span>
           <div className="flex items-center gap-4">
-            <Link to={user ? '/admin' : '/auth'}>{user ? 'Admin inbox' : 'Admin sign in'}</Link>
-            {user && <Button variant="ghost" size="sm" onClick={signOut}>Sign out</Button>}
+            <Link to={user ? "/admin" : "/auth"}>{user ? "Admin inbox" : "Admin sign in"}</Link>
+            {user && (
+              <Button variant="ghost" size="sm" onClick={signOut}>
+                Sign out
+              </Button>
+            )}
           </div>
         </div>
       </div>

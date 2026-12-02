@@ -1,0 +1,19 @@
+# Keep the build context small and never send local secrets to Docker.
+node_modules
+.output
+dist
+.git
+.env
+.env.*
+!.env.example
+*.log
+coverage
+.vscode
+.idea
+Dockerfile
+docker-compose.yml
+.dockerignore
+.home
+.bun-cache
+Jenkinsfile
+ci
