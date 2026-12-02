@@ -1,0 +1,57 @@
+# Default settings for the musafir-cafe chart.
+# Override per environment with -f values-<env>.yaml or --set key=value.
+
+# How many copies (pods) of the app to run.
+replicaCount: 1
+
+image:
+  # Local kind: image loaded with `kind load docker-image`.
+  # AWS later: <account>.dkr.ecr.<region>.amazonaws.com/musafir-cafe
+  repository: musafir-cafe
+  # Always a specific tag (<git-sha>-<build>); never "latest".
+  tag: ""
+  # IfNotPresent = use the copy already on the node instead of downloading it.
+  pullPolicy: IfNotPresent
+
+# Port the Node server listens on inside the container (matches the Dockerfile).
+containerPort: 3000
+
+service:
+  # ClusterIP = reachable only inside the cluster (we use port-forward locally,
+  # and an Ingress on AWS later).
+  type: ClusterIP
+  port: 80
+
+# Runtime config (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, ...).
+# The Secret is created OUTSIDE the chart, from your .env, so real values never
+# end up in git or in Helm values:
+#   kubectl create secret generic musafir-env --from-env-file=.env
+envSecretName: musafir-env
+
+# Health checks, both using the app's /api/health endpoint.
+probes:
+  path: /api/health
+  # readiness: "may this pod receive traffic yet?"
+  readiness:
+    initialDelaySeconds: 3
+    periodSeconds: 5
+    failureThreshold: 3
+  # liveness: "is this pod stuck? if so, restart it"
+  liveness:
+    initialDelaySeconds: 10
+    periodSeconds: 15
+    failureThreshold: 3
+
+# Seconds a pod keeps serving after it is told to shut down, so the Service
+# can stop sending it traffic first (prevents errors during rolling updates).
+shutdownDelaySeconds: 5
+
+# CPU/memory the pod asks for (requests) and may never exceed (limits).
+# 100m CPU = 0.1 of a CPU core.
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

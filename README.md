@@ -97,6 +97,36 @@ curl http://localhost:3000/api/health
 - For admin sign-in from the container, add `http://localhost:3000/auth` to the Supabase redirect URLs.
 - Keep the database outside the container and apply schema migrations as a separate, controlled step.
 
+## Kubernetes (Helm)
+
+The Helm chart in `deploy/helm/musafir-cafe` runs the same image on Kubernetes: a Deployment (rolling updates, `/api/health` readiness and liveness probes, non-root, CPU/memory limits, a `preStop` delay for zero-downtime rollouts) and a ClusterIP Service.
+
+Runtime config comes from a Secret created **outside** the chart from your `.env`, so real values never go into git or Helm values. Run this once per cluster:
+
+```sh
+kubectl create secret generic musafir-env --from-env-file=.env
+```
+
+To deploy on a local [kind](https://kind.sigs.k8s.io/) cluster (named `dev` here), first build the image as in [Docker](#docker), tagging it with `<git-sha>-local` and passing the `VITE_SUPABASE_*` build arguments. Then:
+
+```sh
+TAG=$(git rev-parse --short HEAD)-local
+kind load docker-image musafir-cafe:$TAG --name dev     # kind cannot see host images
+helm upgrade --install cafe deploy/helm/musafir-cafe --set image.tag=$TAG --wait
+kubectl port-forward svc/cafe-musafir-cafe 8090:80      # http://localhost:8090
+```
+
+Common operations:
+
+```sh
+helm upgrade cafe deploy/helm/musafir-cafe --reuse-values --set replicaCount=3   # scale
+helm upgrade cafe deploy/helm/musafir-cafe --reuse-values --set image.tag=<tag>  # new version
+helm history cafe && helm rollback cafe <revision>                                # roll back
+```
+
+- `image.tag` is required (always `<git-sha>-<build>`, never `latest`); `pullPolicy: IfNotPresent` uses the image already loaded on the node.
+- For admin sign-in through the port-forward, add `http://localhost:8090/auth` to the Supabase redirect URLs.
+
 ## Content and images
 
 Edit `src/config/cafe.ts` for venue details and `src/features/cafe/content.ts` for menu items, stories, and articles. Photography is AI-generated for the fictional café, not a claim about a real location. Every page has its own title, description, and social metadata. The layout supports desktop, tablet, and mobile, and animations respect reduced-motion preferences.
