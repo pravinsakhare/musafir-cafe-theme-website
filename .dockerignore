@@ -16,3 +16,4 @@ docker-compose.yml
 .home
 .bun-cache
 Jenkinsfile
+ci

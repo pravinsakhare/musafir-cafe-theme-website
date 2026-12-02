@@ -1,6 +1,6 @@
 // CI pipeline for Musafir Café.
 // Runs on the local Jenkins (which can use Docker). Stages:
-//   1. Install, lint and test inside a throwaway Bun container
+//   1. Install, lint and test inside a throwaway Node + Bun container (ci/Dockerfile)
 //   2. Build the production Docker image (tagged with the git commit)
 //   3. Smoke test: start the image and check /api/health
 // Pushing to a registry (AWS ECR) comes later, with Terraform.
@@ -37,8 +37,11 @@ pipeline {
 
     stage('Install, lint & test') {
       agent {
-        docker {
-          image 'oven/bun:1.4.5'
+        // Node + Bun image from ci/Dockerfile. The plain oven/bun image aliases
+        // `node` to Bun, which breaks Vitest, so we need real Node here.
+        dockerfile {
+          dir 'ci'
+          filename 'Dockerfile'
           reuseNode true
         }
       }
