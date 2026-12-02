@@ -13,3 +13,6 @@ coverage
 Dockerfile
 docker-compose.yml
 .dockerignore
+.home
+.bun-cache
+Jenkinsfile
