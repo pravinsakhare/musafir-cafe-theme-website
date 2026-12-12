@@ -127,6 +127,72 @@ helm history cafe && helm rollback cafe <revision>                              
 - `image.tag` is required (always `<git-sha>-<build>`, never `latest`); `pullPolicy: IfNotPresent` uses the image already loaded on the node.
 - For admin sign-in through the port-forward, add `http://localhost:8090/auth` to the Supabase redirect URLs.
 
+## CI/CD on AWS (Jenkins, Terraform, EKS, monitoring)
+
+The full pipeline from a commit to a monitored deployment on AWS. The infrastructure is short-lived: it is created for a demo and destroyed afterwards, so everything is reproducible from code.
+
+```text
+GitHub (main) ─▶ Jenkins (ci/jenkins, Docker)
+                   1. lint & test   2. docker build   3. smoke test /api/health
+                   4. push image ─────────────▶ Amazon ECR
+                   5. helm upgrade ───────────▶ Amazon EKS ─▶ ALB ─▶ 2 app pods ─▶ Supabase
+                      (auto-rollback, then checks the live URL)        ▲
+                                                                       │ probes / scrapes
+                                         Prometheus ─▶ Alertmanager, Grafana dashboard
+```
+
+| Layer | Tool | Where |
+|---|---|---|
+| CI and CD | Jenkins pipeline; deploy stages run only when `DEPLOY_TO_EKS` is ticked | `Jenkinsfile`, `ci/jenkins/` |
+| State, CI identity, budget alarm | Terraform, kept permanently (about free) | `infra/terraform/bootstrap/` |
+| VPC, EKS, nodes, ECR | Terraform, only while demoing | `infra/terraform/eks/` |
+| Load balancer controller, monitoring | Terraform (Helm releases) | `infra/terraform/platform/` |
+| The app | Helm chart with an ALB Ingress | `deploy/helm/musafir-cafe/` (`values-aws.yaml`) |
+
+Design choices:
+
+- **Three separate Terraform states**, so a mistake in one layer cannot destroy another. S3-native state locking needs no DynamoDB table.
+- **Least-privilege CI.** The `musafir-jenkins` IAM user can push to one ECR repository and deploy only into the `musafir` namespace.
+- **No secrets in git.** `.env` is a Jenkins secret file and becomes a Kubernetes Secret at deploy time.
+- **Cost control.** A budget alarm, no persistent volumes, and Grafana and Prometheus reached through `kubectl port-forward` instead of extra load balancers. A one-hour demo costs under $1, compared with about $200 a month if left running.
+- **Monitoring.** kube-prometheus-stack, a blackbox exporter probing `/api/health`, app-specific alert rules, and a provisioned **Musafir Café** Grafana dashboard.
+
+The step-by-step runbook (create, deploy, monitor, tear down, troubleshoot) is in [`infra/terraform/README.md`](infra/terraform/README.md).
+
+### Demo run (12 December 2026)
+
+Created from code, deployed by Jenkins, monitored, then fully destroyed. The AWS account ID is blurred in these screenshots.
+
+**The site live on AWS** behind the Application Load Balancer:
+
+![Musafir Café served from EKS through the ALB](docs/images/01-site-live-on-alb.jpg)
+
+**Jenkins:** build #3 ran all stages including *Push to ECR* and *Deploy to EKS* (build #2 was CI only):
+
+![Jenkins stage view](docs/images/02-jenkins-stage-view.png)
+
+**Kubernetes:** two app pods and the ALB Ingress:
+
+![kubectl get pods,ingress](docs/images/03-kubectl-pods-ingress.png)
+
+<details>
+<summary><b>AWS console:</b> ECR image, EKS cluster, worker nodes</summary>
+
+![ECR repository with the pushed image](docs/images/04-ecr-image.png)
+![EKS cluster musafir-eks, Kubernetes 1.37, Active](docs/images/05-eks-cluster.png)
+![Two t3.medium worker nodes in two Availability Zones](docs/images/06-ec2-nodes.png)
+
+</details>
+
+<details>
+<summary><b>Monitoring:</b> Prometheus targets, alert rules, Grafana</summary>
+
+![Prometheus targets, including the blackbox probe of /api/health](docs/images/07-prometheus-targets.png)
+![Prometheus alert rules, all inactive](docs/images/08-prometheus-alerts.png)
+![Grafana metrics from Prometheus](docs/images/09-grafana-metrics.png)
+
+</details>
+
 ## Content and images
 
 Edit `src/config/cafe.ts` for venue details and `src/features/cafe/content.ts` for menu items, stories, and articles. Photography is AI-generated for the fictional café, not a claim about a real location. Every page has its own title, description, and social metadata. The layout supports desktop, tablet, and mobile, and animations respect reduced-motion preferences.
