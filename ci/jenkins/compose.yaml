@@ -1,0 +1,20 @@
+# Local Jenkins on Docker Desktop.
+#   docker compose -f ci/jenkins/compose.yaml up -d --build
+#   open http://localhost:8080
+#   first-run password: docker compose -f ci/jenkins/compose.yaml exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+services:
+  jenkins:
+    build: .
+    image: musafir-jenkins:local
+    # root, so the pipeline can use the mounted Docker socket. Acceptable for a
+    # Jenkins that only listens on this PC; don't expose it to a network like this.
+    user: root
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:

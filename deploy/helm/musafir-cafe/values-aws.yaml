@@ -1,0 +1,26 @@
+# Overrides for EKS. Use together with the defaults:
+#   helm upgrade --install musafir-cafe deploy/helm/musafir-cafe \
+#     -n musafir --create-namespace \
+#     -f deploy/helm/musafir-cafe/values-aws.yaml \
+#     --set image.repository=<ecr_repository_url> \
+#     --set image.tag=<git-sha>-<build>
+#
+# The musafir-env Secret must exist in the namespace first:
+#   kubectl -n musafir create secret generic musafir-env --from-env-file=.env
+
+# Two pods spread over the nodes, so one can restart without downtime.
+replicaCount: 2
+
+image:
+  # Set with --set image.repository=... (terraform output ecr_repository_url in infra/terraform/eks).
+  repository: ""
+
+ingress:
+  enabled: true
+  className: alb
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    # Send traffic straight to pod IPs (works with the ClusterIP Service).
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /api/health
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'

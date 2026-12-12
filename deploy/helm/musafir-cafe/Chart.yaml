@@ -4,7 +4,7 @@ description: Musafir Café website (TanStack Start, Node server) on Kubernetes
 type: application
 
 # Version of the chart itself. Bump it when you change anything in this folder.
-version: 0.1.0
+version: 0.2.0
 
 # Default app version label. CI overrides the real image tag with --set image.tag=...
 appVersion: "local"

@@ -35,3 +35,13 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+backend.hcl
+crash.log
+*.tfvars
+!*.tfvars.example
