@@ -127,6 +127,38 @@ helm history cafe && helm rollback cafe <revision>                              
 - `image.tag` is required (always `<git-sha>-<build>`, never `latest`); `pullPolicy: IfNotPresent` uses the image already loaded on the node.
 - For admin sign-in through the port-forward, add `http://localhost:8090/auth` to the Supabase redirect URLs.
 
+## CI/CD on AWS (Jenkins, Terraform, EKS, monitoring)
+
+The full pipeline from a commit to a monitored deployment on AWS. The infrastructure is short-lived: it is created for a demo and destroyed afterwards, so everything is reproducible from code.
+
+```text
+GitHub (main) ─▶ Jenkins (ci/jenkins, Docker)
+                   1. lint & test   2. docker build   3. smoke test /api/health
+                   4. push image ─────────────▶ Amazon ECR
+                   5. helm upgrade ───────────▶ Amazon EKS ─▶ ALB ─▶ 2 app pods ─▶ Supabase
+                      (auto-rollback, then checks the live URL)        ▲
+                                                                       │ probes / scrapes
+                                         Prometheus ─▶ Alertmanager, Grafana dashboard
+```
+
+| Layer | Tool | Where |
+|---|---|---|
+| CI and CD | Jenkins pipeline; deploy stages run only when `DEPLOY_TO_EKS` is ticked | `Jenkinsfile`, `ci/jenkins/` |
+| State, CI identity, budget alarm | Terraform, kept permanently (about free) | `infra/terraform/bootstrap/` |
+| VPC, EKS, nodes, ECR | Terraform, only while demoing | `infra/terraform/eks/` |
+| Load balancer controller, monitoring | Terraform (Helm releases) | `infra/terraform/platform/` |
+| The app | Helm chart with an ALB Ingress | `deploy/helm/musafir-cafe/` (`values-aws.yaml`) |
+
+Design choices:
+
+- **Three separate Terraform states**, so a mistake in one layer cannot destroy another. S3-native state locking needs no DynamoDB table.
+- **Least-privilege CI.** The `musafir-jenkins` IAM user can push to one ECR repository and deploy only into the `musafir` namespace.
+- **No secrets in git.** `.env` is a Jenkins secret file and becomes a Kubernetes Secret at deploy time.
+- **Cost control.** A budget alarm, no persistent volumes, and Grafana and Prometheus reached through `kubectl port-forward` instead of extra load balancers. A one-hour demo costs under $1, compared with about $200 a month if left running.
+- **Monitoring.** kube-prometheus-stack, a blackbox exporter probing `/api/health`, app-specific alert rules, and a provisioned **Musafir Café** Grafana dashboard.
+
+The step-by-step runbook (create, deploy, monitor, tear down, troubleshoot) is in [`infra/terraform/README.md`](infra/terraform/README.md).
+
 ## Content and images
 
 Edit `src/config/cafe.ts` for venue details and `src/features/cafe/content.ts` for menu items, stories, and articles. Photography is AI-generated for the fictional café, not a claim about a real location. Every page has its own title, description, and social metadata. The layout supports desktop, tablet, and mobile, and animations respect reduced-motion preferences.

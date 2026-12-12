@@ -50,6 +50,11 @@ docker compose -f ci/jenkins/compose.yaml up -d --build      # http://localhost:
 
 Everything is billed per hour, so create, demo, and destroy in one sitting.
 
+Before you start (free): Docker Desktop and Jenkins are running, `aws sts get-caller-identity`
+works, you are on an up-to-date `main`, and you have run `helm repo update`. The Helm provider
+reuses your local Helm repositories and fails with "no cached repo found" if their cache is
+missing. Run `terraform plan -out <file>` and read it before every `apply`.
+
 | Time | Step | Command |
 |---|---|---|
 | 0:00 | Cluster, network, registry (~15 min) | `cd eks && terraform apply` |
@@ -65,13 +70,39 @@ URL Configuration → Redirect URLs. The rest of the site works without it.
 
 ## Tear down (stop paying)
 
+Stop any `kubectl port-forward` first. Keep the PC awake until the end: an interrupted
+destroy leaves resources running (and a state lock, see below).
+
 ```sh
-cd platform && terraform destroy     # deletes the app namespace first → the controller removes the ALB
+helm -n musafir uninstall musafir-cafe --wait   # app first: the controller deletes the ALB
+aws elbv2 describe-load-balancers --region ap-south-1 --query "LoadBalancers[].LoadBalancerName"   # wait for []
+cd platform && terraform destroy     # monitoring, controller, namespaces
 cd ../eks && terraform destroy       # cluster, nodes, NAT gateway, VPC, ECR (with images)
 ```
 
-Check afterwards: EC2 → Load Balancers and VPC → NAT gateways should be empty.
+Removing the app while the load balancer controller still runs matters: if the controller
+is deleted first, the ALB it created is orphaned and keeps billing outside Terraform.
+
+Check afterwards that each of these prints `[]`:
+
+```sh
+aws eks list-clusters --region ap-south-1 --query clusters
+aws elbv2 describe-load-balancers --region ap-south-1 --query "LoadBalancers[].LoadBalancerName"
+aws ec2 describe-nat-gateways --region ap-south-1 --filter Name=state,Values=available --query "NatGateways[].NatGatewayId"
+aws ec2 describe-addresses --region ap-south-1 --query "Addresses[].PublicIp"
+```
 `bootstrap/` stays; it costs nothing.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `aws eks update-kubeconfig`: `unacceptable character #x0000` | `~/.kube/config` was saved as UTF-16 (PowerShell `>` redirection). Convert it to UTF-8 or move it aside; never write kubeconfig with `>` in Windows PowerShell. |
+| `Error locating chart ... no cached repo found` | Run `helm repo update`, then plan again. |
+| `Error acquiring the state lock` | An earlier run was interrupted. Make sure no `terraform` process is running, then run `terraform force-unlock <ID from the error>`. |
+| Destroy stopped halfway | Run `terraform destroy` again; Terraform refreshes and removes what is left. |
+| kubectl version warning | Keep kubectl within one minor version of the cluster (the Jenkins image pins it). |
+| Site URL not answering right after deploy | A new ALB needs a few minutes to pass health checks. |
 
 ## Approximate cost (ap-south-1)
 
