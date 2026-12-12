@@ -55,3 +55,12 @@ resources:
   limits:
     cpu: 500m
     memory: 256Mi
+
+# Public entry point. Off by default (local kind uses port-forward);
+# values-aws.yaml turns it on.
+ingress:
+  enabled: false
+  className: ""
+  # Leave empty to accept any hostname (e.g. the raw ALB DNS name).
+  host: ""
+  annotations: {}

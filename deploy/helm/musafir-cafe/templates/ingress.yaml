@@ -1,0 +1,29 @@
+{{- if .Values.ingress.enabled }}
+# Ingress: on EKS the AWS Load Balancer Controller turns this into an
+# Application Load Balancer with a public DNS name.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "musafir-cafe.fullname" . }}
+  labels:
+    {{- include "musafir-cafe.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "musafir-cafe.fullname" . }}
+                port:
+                  name: http
+      {{- with .Values.ingress.host }}
+      host: {{ . | quote }}
+      {{- end }}
+{{- end }}

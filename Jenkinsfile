@@ -1,17 +1,30 @@
-// CI pipeline for Musafir Café.
-// Runs on the local Jenkins (which can use Docker). Stages:
+// CI/CD pipeline for Musafir Café.
+// Runs on the local Jenkins (ci/jenkins, which can use Docker). Stages:
 //   1. Install, lint and test inside a throwaway Node + Bun container (ci/Dockerfile)
 //   2. Build the production Docker image (tagged with the git commit)
 //   3. Smoke test: start the image and check /api/health
-// Pushing to a registry (AWS ECR) comes later, with Terraform.
+//   4. Push the image to AWS ECR              } only when DEPLOY_TO_EKS is ticked,
+//   5. helm upgrade on EKS + verify the site  } because the cluster is not always up
 //
-// Required Jenkins credential:
+// Required Jenkins credentials:
 //   musafir-env  (kind: "Secret file")  -> your .env file
-//   It holds only publishable Supabase values, but keeping it in Jenkins
-//   means no config lives in the repository.
+//     It holds only publishable Supabase values, but keeping it in Jenkins
+//     means no config lives in the repository. Also becomes the pods' Secret.
+//   aws-jenkins  (kind: "Username with password"), only for stages 4-5
+//     username = access key ID, password = secret access key of the IAM user
+//     musafir-jenkins (infra/terraform/bootstrap). It may push to ECR and deploy
+//     to the "musafir" namespace, nothing else.
 
 pipeline {
   agent any
+
+  parameters {
+    booleanParam(
+      name: 'DEPLOY_TO_EKS',
+      defaultValue: false,
+      description: 'Push the image to ECR and deploy it to the EKS cluster (the cluster must exist).'
+    )
+  }
 
   options {
     timestamps()
@@ -21,7 +34,11 @@ pipeline {
   }
 
   environment {
-    IMAGE_NAME = 'musafir-cafe'
+    IMAGE_NAME    = 'musafir-cafe'
+    AWS_REGION    = 'ap-south-1'
+    CLUSTER_NAME  = 'musafir-eks'
+    K8S_NAMESPACE = 'musafir'
+    RELEASE       = 'musafir-cafe'
   }
 
   stages {
@@ -90,6 +107,83 @@ pipeline {
               sleep 2
             done
             echo "Health check never succeeded"; exit 1
+          '''
+        }
+      }
+    }
+
+    stage('Push to ECR') {
+      when { expression { params.DEPLOY_TO_EKS } }
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'aws-jenkins',
+                                          usernameVariable: 'AWS_ACCESS_KEY_ID',
+                                          passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+          script {
+            def account = sh(script: 'aws sts get-caller-identity --query Account --output text',
+                             returnStdout: true).trim()
+            env.ECR_REGISTRY = "${account}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
+            env.ECR_REPO = "${env.ECR_REGISTRY}/${env.IMAGE_NAME}"
+          }
+          sh '''
+            aws ecr get-login-password --region "$AWS_REGION" \
+              | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+            trap 'docker logout "$ECR_REGISTRY" >/dev/null' EXIT
+            docker tag "$IMAGE_NAME:$IMAGE_TAG" "$ECR_REPO:$IMAGE_TAG"
+            docker push "$ECR_REPO:$IMAGE_TAG"
+            docker rmi "$ECR_REPO:$IMAGE_TAG" >/dev/null
+          '''
+        }
+      }
+    }
+
+    stage('Deploy to EKS') {
+      when { expression { params.DEPLOY_TO_EKS } }
+      environment {
+        // Cluster login for this build only, deleted with the workspace.
+        KUBECONFIG = "${WORKSPACE}/.kube/config"
+      }
+      steps {
+        withCredentials([
+          usernamePassword(credentialsId: 'aws-jenkins',
+                           usernameVariable: 'AWS_ACCESS_KEY_ID',
+                           passwordVariable: 'AWS_SECRET_ACCESS_KEY'),
+          file(credentialsId: 'musafir-env', variable: 'ENV_FILE')
+        ]) {
+          sh '''
+            aws eks update-kubeconfig --region "$AWS_REGION" --name "$CLUSTER_NAME"
+
+            # Runtime config for the pods; apply = create or update.
+            kubectl -n "$K8S_NAMESPACE" create secret generic musafir-env \
+              --from-env-file="$ENV_FILE" --dry-run=client -o yaml | kubectl apply -f -
+
+            # Rolling update; --wait returns only when the new pods are ready.
+            # --rollback-on-failure puts the previous version back if they never are.
+            helm upgrade --install "$RELEASE" deploy/helm/musafir-cafe \
+              --namespace "$K8S_NAMESPACE" \
+              -f deploy/helm/musafir-cafe/values-aws.yaml \
+              --set image.repository="$ECR_REPO" \
+              --set image.tag="$IMAGE_TAG" \
+              --rollback-on-failure --wait --timeout 5m
+
+            kubectl -n "$K8S_NAMESPACE" get pods -o wide
+          '''
+          // The ALB is created by the load balancer controller after the first
+          // deploy and takes a few minutes to get a DNS name and pass health checks.
+          sh '''
+            for i in $(seq 1 30); do
+              HOST=$(kubectl -n "$K8S_NAMESPACE" get ingress -o jsonpath='{.items[0].status.loadBalancer.ingress[0].hostname}')
+              [ -n "$HOST" ] && break
+              sleep 10
+            done
+            [ -n "$HOST" ] || { echo "Ingress never got an address"; exit 1; }
+            echo "Site address: http://$HOST"
+            for i in $(seq 1 30); do
+              if curl -fsS --max-time 5 "http://$HOST/api/health"; then
+                echo; echo "Live: http://$HOST"; exit 0
+              fi
+              sleep 10
+            done
+            echo "Deployed, but http://$HOST/api/health is not answering yet (new ALBs can take ~5 min)."
           '''
         }
       }
