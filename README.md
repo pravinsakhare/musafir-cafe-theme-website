@@ -159,6 +159,40 @@ Design choices:
 
 The step-by-step runbook (create, deploy, monitor, tear down, troubleshoot) is in [`infra/terraform/README.md`](infra/terraform/README.md).
 
+### Demo run (12 December 2026)
+
+Created from code, deployed by Jenkins, monitored, then fully destroyed. The AWS account ID is blurred in these screenshots.
+
+**The site live on AWS** behind the Application Load Balancer:
+
+![Musafir Café served from EKS through the ALB](docs/images/01-site-live-on-alb.jpg)
+
+**Jenkins:** build #3 ran all stages including *Push to ECR* and *Deploy to EKS* (build #2 was CI only):
+
+![Jenkins stage view](docs/images/02-jenkins-stage-view.png)
+
+**Kubernetes:** two app pods and the ALB Ingress:
+
+![kubectl get pods,ingress](docs/images/03-kubectl-pods-ingress.png)
+
+<details>
+<summary><b>AWS console:</b> ECR image, EKS cluster, worker nodes</summary>
+
+![ECR repository with the pushed image](docs/images/04-ecr-image.png)
+![EKS cluster musafir-eks, Kubernetes 1.37, Active](docs/images/05-eks-cluster.png)
+![Two t3.medium worker nodes in two Availability Zones](docs/images/06-ec2-nodes.png)
+
+</details>
+
+<details>
+<summary><b>Monitoring:</b> Prometheus targets, alert rules, Grafana</summary>
+
+![Prometheus targets, including the blackbox probe of /api/health](docs/images/07-prometheus-targets.png)
+![Prometheus alert rules, all inactive](docs/images/08-prometheus-alerts.png)
+![Grafana metrics from Prometheus](docs/images/09-grafana-metrics.png)
+
+</details>
+
 ## Content and images
 
 Edit `src/config/cafe.ts` for venue details and `src/features/cafe/content.ts` for menu items, stories, and articles. Photography is AI-generated for the fictional café, not a claim about a real location. Every page has its own title, description, and social metadata. The layout supports desktop, tablet, and mobile, and animations respect reduced-motion preferences.
